@@ -1,0 +1,1295 @@
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "DEXMenu"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+
+-- 🔥 CAMADA MÁXIMA (o que resolve ficar atrás de tudo)
+gui.DisplayOrder = 99999
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+
+-- 🔥 MELHOR LUGAR PRA FICAR SEM BUG DE CAMADA
+gui.Parent = game:GetService("CoreGui") -- se não funcionar no seu ambiente, troca pra PlayerGui
+
+-- 🔥 FUNÇÃO FORTE (pega tudo até depois que criar)
+local function forceFrontAll()
+    for _, v in pairs(gui:GetDescendants()) do
+        if v:IsA("GuiObject") then
+            v.ZIndex = 99999
+        end
+    end
+end
+
+-- aplica agora
+forceFrontAll()
+
+-- 🔥 reaplica automaticamente (isso resolve 100% bug de UI atrás)
+gui.DescendantAdded:Connect(function(obj)
+    if obj:IsA("GuiObject") then
+        obj.ZIndex = 99999
+    end
+end)
+
+-- FRAME PRINCIPAL
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0, 260, 0, 320)
+main.Position = UDim2.new(0.5, -130, 0.5, -160)
+main.BackgroundColor3 = Color3.fromRGB(15,15,20)
+main.BorderSizePixel = 0
+main.ZIndex = 99999
+main.Parent = gui
+
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = main
+
+-- TOPO
+local top = Instance.new("Frame")
+top.Size = UDim2.new(1,0,0,30)
+top.BackgroundColor3 = Color3.fromRGB(20,40,80)
+top.Parent = main
+top.ZIndex = 99999
+Instance.new("UICorner", top).CornerRadius = UDim.new(0,10)
+
+-- TÍTULO
+local title = Instance.new("TextLabel")
+title.Text = "DEX"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.TextColor3 = Color3.fromRGB(0,150,255)
+title.BackgroundTransparency = 1
+title.Size = UDim2.new(1, -60, 1, 0)
+title.Position = UDim2.new(0,10,0,0)
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = top
+
+-- BOTÕES
+local minimize = Instance.new("TextButton")
+minimize.Text = "-"
+minimize.Size = UDim2.new(0,30,1,0)
+minimize.Position = UDim2.new(1,-60,0,0)
+minimize.BackgroundTransparency = 1
+minimize.TextColor3 = Color3.new(1,1,1)
+minimize.Parent = top
+
+local close = Instance.new("TextButton")
+close.Text = "X"
+close.Size = UDim2.new(0,30,1,0)
+close.Position = UDim2.new(1,-30,0,0)
+close.BackgroundTransparency = 1
+close.TextColor3 = Color3.new(1,0.3,0.3)
+close.Parent = top
+
+-- ABAS (TOPO)
+local tabs = Instance.new("Frame")
+tabs.Size = UDim2.new(1,0,0,30)
+tabs.Position = UDim2.new(0,0,0,30)
+tabs.BackgroundTransparency = 1
+tabs.Parent = main
+tabs.ZIndex = 99999
+
+local tabLayout = Instance.new("UIListLayout", tabs)
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+tabLayout.Padding = UDim.new(0,5)
+
+local function createTab(icon)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0,30,0,30)
+    btn.Text = icon
+    btn.TextSize = 16
+    btn.Font = Enum.Font.GothamBold
+    btn.BackgroundColor3 = Color3.fromRGB(25,25,35)
+    btn.TextColor3 = Color3.fromRGB(0,150,255)
+    btn.Parent = tabs
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(1,0)
+    return btn
+end
+
+local tabTeleport = createTab("📍")
+local tabConfig = createTab("⚙️")
+local tabScripts = createTab("📜")
+
+-- PÁGINAS
+local pages = Instance.new("Frame")
+pages.Size = UDim2.new(1,-10,1,-70)
+pages.Position = UDim2.new(0,5,0,65)
+pages.BackgroundTransparency = 1
+pages.Parent = main
+pages.ZIndex = 99999
+
+local function createPage()
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1,0,1,0)
+    frame.Visible = false
+    frame.BackgroundTransparency = 1
+    frame.Parent = pages
+
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1,0,1,0)
+    scroll.CanvasSize = UDim2.new(0,0,0,400)
+    scroll.ScrollBarThickness = 3
+    scroll.BackgroundTransparency = 1
+    scroll.Parent = frame
+
+    local layout = Instance.new("UIListLayout", scroll)
+    layout.Padding = UDim.new(0,5)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder -- 👈 ADICIONA ISSO
+    
+    return frame, scroll
+end
+
+local page1, scroll1 = createPage()
+local page2, scroll2 = createPage()
+local page3, scroll3 = createPage()
+page1.Visible = true
+
+-- BOTÕES
+local function addButton(parent, text)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1,0,0,30)
+    btn.Text = text
+    btn.BackgroundColor3 = Color3.fromRGB(25,25,35)
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 13
+    btn.Parent = parent
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0,6)
+end
+
+-- CONTEÚDO)
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- LIMPAR LISTA
+local function clearList()
+    for _, v in pairs(scroll1:GetChildren()) do
+        if v:IsA("TextButton") then
+            v:Destroy()
+        end
+    end
+end
+
+-- TELEPORTAR ATÉ PLAYER
+local function teleportToPlayer(target)
+    if target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+        local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            hrp.CFrame = target.Character.HumanoidRootPart.CFrame + Vector3.new(2,0,0)
+        end
+    end
+end
+
+-- CRIAR BOTÃO DE PLAYER
+local function createPlayerButton(plr)
+    if plr == LocalPlayer then return end
+
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1,0,0,30)
+    btn.Text = plr.Name
+    btn.BackgroundColor3 = Color3.fromRGB(25,25,35)
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 13
+    btn.Parent = scroll1
+
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0,6)
+
+    btn.MouseButton1Click:Connect(function()
+        teleportToPlayer(plr)
+    end)
+end
+
+-- ATUALIZAR LISTA
+local function updatePlayers()
+    clearList()
+
+    for _, plr in pairs(Players:GetPlayers()) do
+        createPlayerButton(plr)
+    end
+
+    -- atualizar tamanho do scroll
+    scroll1.CanvasSize = UDim2.new(0,0,0,#Players:GetPlayers() * 35)
+end
+
+-- ATUALIZA AUTOMATICAMENTE
+Players.PlayerAdded:Connect(updatePlayers)
+Players.PlayerRemoving:Connect(updatePlayers)
+
+-- PRIMEIRA VEZ
+updatePlayers()
+
+addButton(scroll2, "FPS Boost")
+addButton(scroll2, "Low Graphics")
+
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- PEGAR HUMANOID UNIVERSAL
+local function getHumanoid()
+    local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    return char:FindFirstChildOfClass("Humanoid")
+end
+
+-- VALORES ATUAIS (SALVAR)
+local currentSpeed = 16
+local currentJump = 50
+
+-- VELOCIDADE UNIVERSAL
+local function setSpeed(val)
+    currentSpeed = val
+    local hum = getHumanoid()
+    if hum then
+        hum.WalkSpeed = val
+    end
+end
+
+-- PULO UNIVERSAL
+local function setJump(val)
+    currentJump = val
+    local hum = getHumanoid()
+    if hum then
+        pcall(function()
+            hum.JumpPower = val
+        end)
+
+        pcall(function()
+            hum.JumpHeight = val / 2
+        end)
+    end
+end
+
+-- CRIAR CONTROLE (LINHA)
+local controlOrder = 0 -- contador global de ordem
+
+local function createControl(parent, nome, default, min, max, applyFunc)
+
+    controlOrder += 1
+
+    -- CONTAINER PRINCIPAL
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1, 0, 0, 35)
+    frame.BackgroundTransparency = 1
+    frame.Parent = parent
+    frame.LayoutOrder = controlOrder
+
+    -- LABEL ESQUERDA
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0.6, 0, 1, 0)
+    label.Position = UDim2.new(0, 0, 0, 0)
+    label.Text = nome
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.BackgroundTransparency = 1
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 13
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = frame
+
+    -- CONTAINER DIREITO
+    local right = Instance.new("Frame")
+    right.Size = UDim2.new(0.4, 0, 1, 0)
+    right.Position = UDim2.new(0.6, 0, 0, 0)
+    right.BackgroundTransparency = 1
+    right.Parent = frame
+
+    local layout = Instance.new("UIListLayout")
+    layout.FillDirection = Enum.FillDirection.Horizontal
+    layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+    layout.VerticalAlignment = Enum.VerticalAlignment.Center
+    layout.Padding = UDim.new(0, 5)
+    layout.Parent = right
+
+    -- BOTÃO MENOS
+    local minus = Instance.new("TextButton")
+    minus.Size = UDim2.new(0, 25, 0, 25)
+    minus.Text = "-"
+    minus.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    minus.TextColor3 = Color3.fromRGB(255, 255, 255)
+    minus.Font = Enum.Font.Gotham
+    minus.TextSize = 14
+    minus.Parent = right
+    Instance.new("UICorner", minus).CornerRadius = UDim.new(0, 6)
+
+    -- CAIXA VALOR
+    local box = Instance.new("TextBox")
+    box.Size = UDim2.new(0, 50, 0, 25)
+    box.Text = tostring(default)
+    box.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+    box.TextColor3 = Color3.fromRGB(255, 255, 255)
+    box.Font = Enum.Font.Gotham
+    box.TextSize = 13
+    box.ClearTextOnFocus = false
+    box.Parent = right
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
+
+    -- BOTÃO MAIS
+    local plus = Instance.new("TextButton")
+    plus.Size = UDim2.new(0, 25, 0, 25)
+    plus.Text = "+"
+    plus.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    plus.TextColor3 = Color3.fromRGB(255, 255, 255)
+    plus.Font = Enum.Font.Gotham
+    plus.TextSize = 14
+    plus.Parent = right
+    Instance.new("UICorner", plus).CornerRadius = UDim.new(0, 6)
+
+    -- VALOR ATUAL
+    local value = default
+
+    local function apply()
+        value = math.clamp(value, min, max)
+        box.Text = tostring(value)
+
+        if applyFunc then
+            applyFunc(value)
+        end
+    end
+
+    -- CONTROLES
+    minus.MouseButton1Click:Connect(function()
+        value -= 5
+        apply()
+    end)
+
+    plus.MouseButton1Click:Connect(function()
+        value += 5
+        apply()
+    end)
+
+    box.FocusLost:Connect(function()
+        local num = tonumber(box.Text)
+        if num then
+            value = num
+        end
+        apply()
+    end)
+
+    apply()
+
+    return box, function()
+        return value
+    end
+end
+
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local infiniteJump = false
+
+-- FRAME
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(1,0,0,35)
+frame.BackgroundTransparency = 1
+frame.Parent = scroll3
+frame.LayoutOrder = 4 -- 👈 SEMPRE VAI SER O ÚLTIMO
+
+-- NOME (ESQUERDA)
+local label = Instance.new("TextLabel")
+label.Size = UDim2.new(0.65,0,1,0)
+label.Position = UDim2.new(0,0,0,0)
+label.Text = "Pulo Infinito"
+label.TextColor3 = Color3.new(1,1,1)
+label.BackgroundTransparency = 1
+label.Font = Enum.Font.Gotham
+label.TextSize = 13
+label.TextXAlignment = Enum.TextXAlignment.Left
+label.Parent = frame
+
+-- CONTAINER DIREITA
+local right = Instance.new("Frame")
+right.Size = UDim2.new(0.35,-10,1,0)
+right.Position = UDim2.new(0.65,-10,0,0)
+right.BackgroundTransparency = 1
+right.Parent = frame
+
+local layout = Instance.new("UIListLayout", right)
+layout.FillDirection = Enum.FillDirection.Horizontal
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+layout.VerticalAlignment = Enum.VerticalAlignment.Center
+
+-- SWITCH
+local toggle = Instance.new("Frame")
+toggle.Size = UDim2.new(0,50,0,22)
+toggle.BackgroundColor3 = Color3.fromRGB(20,20,20)
+toggle.Parent = right
+Instance.new("UICorner", toggle).CornerRadius = UDim.new(1,0)
+
+-- BOLINHA
+local circle = Instance.new("Frame")
+circle.Size = UDim2.new(0,18,0,18)
+circle.Position = UDim2.new(0,2,0.5,-9)
+circle.BackgroundColor3 = Color3.new(1,1,1)
+circle.Parent = toggle
+Instance.new("UICorner", circle).CornerRadius = UDim.new(1,0)
+
+-- ATUALIZA VISUAL
+local function updateToggle()
+    if infiniteJump then
+        TweenService:Create(toggle, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(0,150,255)
+        }):Play()
+
+        TweenService:Create(circle, TweenInfo.new(0.2), {
+            Position = UDim2.new(1,-20,0.5,-9)
+        }):Play()
+    else
+        TweenService:Create(toggle, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(20,20,20)
+        }):Play()
+
+        TweenService:Create(circle, TweenInfo.new(0.2), {
+            Position = UDim2.new(0,2,0.5,-9)
+        }):Play()
+    end
+end
+
+-- CLICK
+toggle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 
+    or input.UserInputType == Enum.UserInputType.Touch then
+        infiniteJump = not infiniteJump
+        updateToggle()
+    end
+end)
+
+-- SISTEMA PULO INFINITO (FUNCIONA EM QUALQUER RIG)
+UserInputService.JumpRequest:Connect(function()
+    if infiniteJump then
+        local char = LocalPlayer.Character
+        if char then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum:ChangeState(Enum.HumanoidStateType.Jumping)
+            end
+        end
+    end
+end)
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local espAtivo = false
+local highlights = {}
+
+-- FRAME
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(1,0,0,35)
+frame.BackgroundTransparency = 1
+frame.Parent = scroll3
+frame.LayoutOrder = 5
+
+-- TEXTO MENU
+local label = Instance.new("TextLabel")
+label.Size = UDim2.new(0.65,0,1,0)
+label.Text = "Ver Players"
+label.TextColor3 = Color3.new(1,1,1)
+label.BackgroundTransparency = 1
+label.Font = Enum.Font.Gotham
+label.TextSize = 13
+label.TextXAlignment = Enum.TextXAlignment.Left
+label.Parent = frame
+
+-- DIREITA
+local right = Instance.new("Frame")
+right.Size = UDim2.new(0.35,-10,1,0)
+right.Position = UDim2.new(0.65,-10,0,0)
+right.BackgroundTransparency = 1
+right.Parent = frame
+
+local layout = Instance.new("UIListLayout", right)
+layout.FillDirection = Enum.FillDirection.Horizontal
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+layout.VerticalAlignment = Enum.VerticalAlignment.Center
+
+-- TOGGLE
+local toggle = Instance.new("Frame")
+toggle.Size = UDim2.new(0,50,0,22)
+toggle.BackgroundColor3 = Color3.fromRGB(20,20,20)
+toggle.Parent = right
+Instance.new("UICorner", toggle).CornerRadius = UDim.new(1,0)
+
+local circle = Instance.new("Frame")
+circle.Size = UDim2.new(0,18,0,18)
+circle.Position = UDim2.new(0,2,0.5,-9)
+circle.BackgroundColor3 = Color3.new(1,1,1)
+circle.Parent = toggle
+Instance.new("UICorner", circle).CornerRadius = UDim.new(1,0)
+
+-- FUNÇÃO ESP
+local function aplicarESP(player)
+    if player == LocalPlayer then return end
+
+    local function criar(char)
+        if highlights[player] then
+            if highlights[player].gui then highlights[player].gui:Destroy() end
+            if highlights[player].hl then highlights[player].hl:Destroy() end
+        end
+
+        local head = char:FindFirstChild("Head")
+        local root = char:FindFirstChild("HumanoidRootPart")
+        if not head or not root then return end
+
+        -- GUI PEQUENA
+        local bill = Instance.new("BillboardGui")
+        bill.Size = UDim2.new(0,80,0,28)
+        bill.Adornee = head
+        bill.AlwaysOnTop = true
+        bill.StudsOffset = Vector3.new(0,2.5,0)
+        bill.Parent = char
+
+        -- NOME
+        local name = Instance.new("TextLabel")
+        name.Size = UDim2.new(1,0,0.5,0)
+        name.BackgroundTransparency = 1
+        name.Text = player.Name
+        name.TextColor3 = Color3.fromRGB(0,150,255)
+        name.Font = Enum.Font.GothamBold
+        name.TextScaled = true
+        name.Parent = bill
+
+        -- DISTÂNCIA
+        local dist = Instance.new("TextLabel")
+        dist.Size = UDim2.new(1,0,0.5,0)
+        dist.Position = UDim2.new(0,0,0.5,0)
+        dist.BackgroundTransparency = 1
+        dist.TextColor3 = Color3.new(1,1,1)
+        dist.Font = Enum.Font.Gotham
+        dist.TextScaled = true
+        dist.Parent = bill
+
+        -- HIGHLIGHT AZUL
+        local hl = Instance.new("Highlight")
+        hl.FillColor = Color3.fromRGB(0,150,255)
+        hl.FillTransparency = 0.5
+        hl.OutlineTransparency = 1
+        hl.Parent = char
+
+        -- ATUALIZA DISTÂNCIA
+        local conn
+        conn = RunService.RenderStepped:Connect(function()
+            if not espAtivo or not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then
+                if conn then conn:Disconnect() end
+                return
+            end
+
+            local localChar = LocalPlayer.Character
+            if not localChar or not localChar:FindFirstChild("HumanoidRootPart") then return end
+
+            local distance = (localChar.HumanoidRootPart.Position - player.Character.HumanoidRootPart.Position).Magnitude
+            dist.Text = "[" .. math.floor(distance) .. "]"
+        end)
+
+        highlights[player] = {
+            gui = bill,
+            hl = hl
+        }
+    end
+
+    if player.Character then
+        criar(player.Character)
+    end
+
+    player.CharacterAdded:Connect(criar)
+end
+
+-- REMOVER
+local function removerESP()
+    for _, v in pairs(highlights) do
+        if v.gui then v.gui:Destroy() end
+        if v.hl then v.hl:Destroy() end
+    end
+    highlights = {}
+end
+
+-- TOGGLE VISUAL
+local function updateToggle()
+    if espAtivo then
+        TweenService:Create(toggle, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(0,150,255)
+        }):Play()
+
+        TweenService:Create(circle, TweenInfo.new(0.2), {
+            Position = UDim2.new(1,-20,0.5,-9)
+        }):Play()
+
+        for _, p in pairs(Players:GetPlayers()) do
+            aplicarESP(p)
+        end
+    else
+        TweenService:Create(toggle, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(20,20,20)
+        }):Play()
+
+        TweenService:Create(circle, TweenInfo.new(0.2), {
+            Position = UDim2.new(0,2,0.5,-9)
+        }):Play()
+
+        removerESP()
+    end
+end
+
+-- CLICK
+toggle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 
+    or input.UserInputType == Enum.UserInputType.Touch then
+        espAtivo = not espAtivo
+        updateToggle()
+    end
+end)
+
+-- AUTO UPDATE
+Players.PlayerAdded:Connect(function(p)
+    if espAtivo then
+        aplicarESP(p)
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(p)
+    if highlights[p] then
+        if highlights[p].gui then highlights[p].gui:Destroy() end
+        if highlights[p].hl then highlights[p].hl:Destroy() end
+        highlights[p] = nil
+    end
+end)
+
+-- NOCLIP (ATRAVESSAR PAREDES)
+local noclip = false
+
+-- FRAME
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(1,0,0,35)
+frame.BackgroundTransparency = 1
+frame.Parent = scroll3
+frame.LayoutOrder = 6 -- 👈 depois do pulo infinito
+
+-- NOME
+local label = Instance.new("TextLabel")
+label.Size = UDim2.new(0.65,0,1,0)
+label.Text = "Atravessar Paredes"
+label.TextColor3 = Color3.new(1,1,1)
+label.BackgroundTransparency = 1
+label.Font = Enum.Font.Gotham
+label.TextSize = 13
+label.TextXAlignment = Enum.TextXAlignment.Left
+label.Parent = frame
+
+-- DIREITA
+local right = Instance.new("Frame")
+right.Size = UDim2.new(0.35,-10,1,0)
+right.Position = UDim2.new(0.65,-10,0,0)
+right.BackgroundTransparency = 1
+right.Parent = frame
+
+local layout = Instance.new("UIListLayout", right)
+layout.FillDirection = Enum.FillDirection.Horizontal
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+layout.VerticalAlignment = Enum.VerticalAlignment.Center
+
+-- BOTÃO TOGGLE
+local toggle = Instance.new("Frame")
+toggle.Size = UDim2.new(0,50,0,22)
+toggle.BackgroundColor3 = Color3.fromRGB(20,20,20)
+toggle.Parent = right
+Instance.new("UICorner", toggle).CornerRadius = UDim.new(1,0)
+
+-- BOLINHA
+local circle = Instance.new("Frame")
+circle.Size = UDim2.new(0,18,0,18)
+circle.Position = UDim2.new(0,2,0.5,-9)
+circle.BackgroundColor3 = Color3.new(1,1,1)
+circle.Parent = toggle
+Instance.new("UICorner", circle).CornerRadius = UDim.new(1,0)
+
+-- ANIMAÇÃO
+local TweenService = game:GetService("TweenService")
+
+local function updateToggle()
+    if noclip then
+        TweenService:Create(toggle, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(0,150,255)
+        }):Play()
+
+        TweenService:Create(circle, TweenInfo.new(0.2), {
+            Position = UDim2.new(1,-20,0.5,-9)
+        }):Play()
+    else
+        TweenService:Create(toggle, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(20,20,20)
+        }):Play()
+
+        TweenService:Create(circle, TweenInfo.new(0.2), {
+            Position = UDim2.new(0,2,0.5,-9)
+        }):Play()
+    end
+end
+
+-- CLICK
+toggle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 
+    or input.UserInputType == Enum.UserInputType.Touch then
+        noclip = not noclip
+        updateToggle()
+    end
+end)
+
+-- SISTEMA NOCLIP (FUNCIONA EM QUALQUER RIG)
+game:GetService("RunService").Stepped:Connect(function()
+    if noclip then
+        local char = LocalPlayer.Character
+        if char then
+            for _, part in pairs(char:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = false
+                end
+            end
+        end
+    end
+end)
+
+-- REAPLICAR AO RENASCER
+LocalPlayer.CharacterAdded:Connect(function(char)
+    if noclip then
+        task.wait(1)
+        for _, part in pairs(char:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+-- FULLBRIGHT (VER NO ESCURO)
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+
+local fullbright = false
+
+-- SALVAR CONFIG ORIGINAL
+local oldBrightness = Lighting.Brightness
+local oldClockTime = Lighting.ClockTime
+local oldFogEnd = Lighting.FogEnd
+local oldGlobalShadows = Lighting.GlobalShadows
+
+-- FRAME
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(1,0,0,35)
+frame.BackgroundTransparency = 1
+frame.Parent = scroll3
+frame.LayoutOrder = 7 -- 👈 depois do noclip
+
+-- NOME
+local label = Instance.new("TextLabel")
+label.Size = UDim2.new(0.65,0,1,0)
+label.Text = "Ver no Escuro"
+label.TextColor3 = Color3.new(1,1,1)
+label.BackgroundTransparency = 1
+label.Font = Enum.Font.Gotham
+label.TextSize = 13
+label.TextXAlignment = Enum.TextXAlignment.Left
+label.Parent = frame
+
+-- DIREITA
+local right = Instance.new("Frame")
+right.Size = UDim2.new(0.35,-10,1,0)
+right.Position = UDim2.new(0.65,-10,0,0)
+right.BackgroundTransparency = 1
+right.Parent = frame
+
+local layout = Instance.new("UIListLayout", right)
+layout.FillDirection = Enum.FillDirection.Horizontal
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+layout.VerticalAlignment = Enum.VerticalAlignment.Center
+
+-- TOGGLE
+local toggle = Instance.new("Frame")
+toggle.Size = UDim2.new(0,50,0,22)
+toggle.BackgroundColor3 = Color3.fromRGB(20,20,20)
+toggle.Parent = right
+Instance.new("UICorner", toggle).CornerRadius = UDim.new(1,0)
+
+-- BOLINHA
+local circle = Instance.new("Frame")
+circle.Size = UDim2.new(0,18,0,18)
+circle.Position = UDim2.new(0,2,0.5,-9)
+circle.BackgroundColor3 = Color3.new(1,1,1)
+circle.Parent = toggle
+Instance.new("UICorner", circle).CornerRadius = UDim.new(1,0)
+
+-- VISUAL
+local function updateToggle()
+    if fullbright then
+        TweenService:Create(toggle, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(0,150,255)
+        }):Play()
+
+        TweenService:Create(circle, TweenInfo.new(0.2), {
+            Position = UDim2.new(1,-20,0.5,-9)
+        }):Play()
+    else
+        TweenService:Create(toggle, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(20,20,20)
+        }):Play()
+
+        TweenService:Create(circle, TweenInfo.new(0.2), {
+            Position = UDim2.new(0,2,0.5,-9)
+        }):Play()
+    end
+end
+
+-- FUNÇÃO FULLBRIGHT
+local function applyFullbright()
+    if fullbright then
+        Lighting.Brightness = 3
+        Lighting.ClockTime = 14
+        Lighting.FogEnd = 100000
+        Lighting.GlobalShadows = false
+    else
+        Lighting.Brightness = oldBrightness
+        Lighting.ClockTime = oldClockTime
+        Lighting.FogEnd = oldFogEnd
+        Lighting.GlobalShadows = oldGlobalShadows
+    end
+end
+
+-- CLICK
+toggle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 
+    or input.UserInputType == Enum.UserInputType.Touch then
+        fullbright = not fullbright
+        updateToggle()
+        applyFullbright()
+    end
+end)
+
+-- 👁️ MODO ESPECTADOR (MENU PADRÃO)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local espectadorAtivo = false
+local currentIndex = 1
+local playerList = {}
+
+-- FRAME (MENU)
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(1,0,0,35)
+frame.BackgroundTransparency = 1
+frame.Parent = scroll3
+frame.LayoutOrder = 8
+
+-- NOME
+local labelMenu = Instance.new("TextLabel")
+labelMenu.Size = UDim2.new(0.65,0,1,0)
+labelMenu.Text = "Modo Espectador"
+labelMenu.TextColor3 = Color3.new(1,1,1)
+labelMenu.BackgroundTransparency = 1
+labelMenu.Font = Enum.Font.Gotham
+labelMenu.TextSize = 13
+labelMenu.TextXAlignment = Enum.TextXAlignment.Left
+labelMenu.Parent = frame
+
+-- DIREITA
+local right = Instance.new("Frame")
+right.Size = UDim2.new(0.35,-10,1,0)
+right.Position = UDim2.new(0.65,-10,0,0)
+right.BackgroundTransparency = 1
+right.Parent = frame
+
+local layout = Instance.new("UIListLayout", right)
+layout.FillDirection = Enum.FillDirection.Horizontal
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+layout.VerticalAlignment = Enum.VerticalAlignment.Center
+
+-- TOGGLE
+local toggle = Instance.new("Frame")
+toggle.Size = UDim2.new(0,50,0,22)
+toggle.BackgroundColor3 = Color3.fromRGB(20,20,20)
+toggle.Parent = right
+Instance.new("UICorner", toggle).CornerRadius = UDim.new(1,0)
+
+-- BOLINHA
+local circle = Instance.new("Frame")
+circle.Size = UDim2.new(0,18,0,18)
+circle.Position = UDim2.new(0,2,0.5,-9)
+circle.BackgroundColor3 = Color3.new(1,1,1)
+circle.Parent = toggle
+Instance.new("UICorner", circle).CornerRadius = UDim.new(1,0)
+
+-- LABEL NA TELA
+local label = Instance.new("TextLabel")
+label.Size = UDim2.new(0,180,0,30)
+label.Position = UDim2.new(0.5,-90,1,-70)
+label.BackgroundColor3 = Color3.fromRGB(0,0,0)
+label.BackgroundTransparency = 0.4
+label.TextColor3 = Color3.fromRGB(0,150,255)
+label.Font = Enum.Font.GothamBold
+label.TextSize = 14
+label.Text = ""
+label.Visible = false
+label.Parent = gui
+Instance.new("UICorner", label)
+
+-- BOTÕES < >
+local leftBtn = Instance.new("TextButton")
+leftBtn.Size = UDim2.new(0,30,0,30)
+leftBtn.Position = UDim2.new(0.5,-120,1,-70)
+leftBtn.Text = "<"
+leftBtn.BackgroundColor3 = Color3.fromRGB(0,0,0)
+leftBtn.BackgroundTransparency = 0.4
+leftBtn.TextColor3 = Color3.fromRGB(0,150,255)
+leftBtn.Visible = false
+leftBtn.Parent = gui
+Instance.new("UICorner", leftBtn)
+
+local rightBtn = Instance.new("TextButton")
+rightBtn.Size = UDim2.new(0,30,0,30)
+rightBtn.Position = UDim2.new(0.5,90,1,-70)
+rightBtn.Text = ">"
+rightBtn.BackgroundColor3 = Color3.fromRGB(0,0,0)
+rightBtn.BackgroundTransparency = 0.4
+rightBtn.TextColor3 = Color3.fromRGB(0,150,255)
+rightBtn.Visible = false
+rightBtn.Parent = gui
+Instance.new("UICorner", rightBtn)
+
+-- FUNÇÕES
+local function atualizarLista()
+    playerList = {}
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer then
+            table.insert(playerList, plr)
+        end
+    end
+    if currentIndex > #playerList then currentIndex = 1 end
+end
+
+local function atualizarLabel()
+    if espectadorAtivo and #playerList > 0 then
+        label.Text = playerList[currentIndex].Name
+        label.Visible = true
+        leftBtn.Visible = true
+        rightBtn.Visible = true
+    else
+        label.Visible = false
+        leftBtn.Visible = false
+        rightBtn.Visible = false
+    end
+end
+
+local function mudarJogador(dir)
+    if #playerList == 0 then return end
+    currentIndex += dir
+    if currentIndex < 1 then
+        currentIndex = #playerList
+    elseif currentIndex > #playerList then
+        currentIndex = 1
+    end
+    atualizarLabel()
+end
+
+-- TOGGLE VISUAL
+local function updateToggle()
+    if espectadorAtivo then
+        TweenService:Create(toggle, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(0,150,255)
+        }):Play()
+
+        TweenService:Create(circle, TweenInfo.new(0.2), {
+            Position = UDim2.new(1,-20,0.5,-9)
+        }):Play()
+    else
+        TweenService:Create(toggle, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(20,20,20)
+        }):Play()
+
+        TweenService:Create(circle, TweenInfo.new(0.2), {
+            Position = UDim2.new(0,2,0.5,-9)
+        }):Play()
+    end
+end
+
+-- CLICK
+toggle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 
+    or input.UserInputType == Enum.UserInputType.Touch then
+
+        espectadorAtivo = not espectadorAtivo
+        atualizarLista()
+        currentIndex = 1
+
+        if espectadorAtivo and #playerList > 0 then
+            local target = playerList[currentIndex]
+            if target.Character then
+                workspace.CurrentCamera.CameraSubject = target.Character:FindFirstChildOfClass("Humanoid")
+            end
+        else
+            workspace.CurrentCamera.CameraSubject = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        end
+
+        updateToggle()
+        atualizarLabel()
+    end
+end)
+
+-- BOTÕES
+leftBtn.MouseButton1Click:Connect(function() mudarJogador(-1) end)
+rightBtn.MouseButton1Click:Connect(function() mudarJogador(1) end)
+
+-- LOOP
+RunService.RenderStepped:Connect(function()
+    if espectadorAtivo and #playerList > 0 then
+        local target = playerList[currentIndex]
+        if target.Character then
+            workspace.CurrentCamera.CameraSubject = target.Character:FindFirstChildOfClass("Humanoid")
+        end
+    end
+end)
+
+-- UPDATE PLAYER
+Players.PlayerAdded:Connect(function() atualizarLista() atualizarLabel() end)
+Players.PlayerRemoving:Connect(function() atualizarLista() atualizarLabel() end)
+
+-- ===============================
+-- FLY COMPLETO (AJUSTADO PRO MENU)
+-- ===============================
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Camera = workspace.CurrentCamera
+
+local player = Players.LocalPlayer
+local char, hrp, humanoid
+
+local flying = false
+local flySpeed = 0
+local flyMin = 0
+local flyMax = 1000
+
+local verticalDir = 0
+local verticalSpeed = 60
+
+local bodyGyro, bodyVelocity
+
+-- PEGAR PERSONAGEM
+local function setupChar()
+    char = player.Character or player.CharacterAdded:Wait()
+    hrp = char:WaitForChild("HumanoidRootPart")
+    humanoid = char:WaitForChild("Humanoid")
+end
+
+setupChar()
+player.CharacterAdded:Connect(setupChar)
+
+-- ===============================
+-- BOTÕES ↑ ↓ (MOBILE)
+-- ===============================
+local function criarSeta(txt, pos)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0,55,0,55)
+    btn.Position = pos
+    btn.AnchorPoint = Vector2.new(0.5,0.5)
+    btn.BackgroundColor3 = Color3.fromRGB(0,0,0)
+    btn.BackgroundTransparency = 0.3
+    btn.Text = txt
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 28
+    btn.TextColor3 = Color3.fromRGB(0,150,255)
+    btn.BorderSizePixel = 0
+    btn.ZIndex = 99999
+    btn.Visible = false
+    btn.Parent = gui -- 👈 IMPORTANTE (teu menu)
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(1,0)
+    corner.Parent = btn
+
+    return btn
+end
+
+local upBtn = criarSeta("↑", UDim2.new(1,-80,0.5,-70))
+local downBtn = criarSeta("↓", UDim2.new(1,-80,0.5,10))
+
+upBtn.MouseButton1Down:Connect(function()
+    verticalDir = 1
+end)
+
+upBtn.MouseButton1Up:Connect(function()
+    verticalDir = 0
+end)
+
+downBtn.MouseButton1Down:Connect(function()
+    verticalDir = -1
+end)
+
+downBtn.MouseButton1Up:Connect(function()
+    verticalDir = 0
+end)
+
+-- ===============================
+-- INICIAR / PARAR FLY
+-- ===============================
+local function iniciarFly()
+    if flying then return end
+    flying = true
+
+    humanoid.PlatformStand = true
+
+    bodyGyro = Instance.new("BodyGyro")
+    bodyGyro.P = 90000
+    bodyGyro.MaxTorque = Vector3.new(9e9,9e9,9e9)
+    bodyGyro.CFrame = hrp.CFrame
+    bodyGyro.Parent = hrp
+
+    bodyVelocity = Instance.new("BodyVelocity")
+    bodyVelocity.MaxForce = Vector3.new(9e9,9e9,9e9)
+    bodyVelocity.Velocity = Vector3.zero
+    bodyVelocity.Parent = hrp
+
+    upBtn.Visible = true
+    downBtn.Visible = true
+end
+
+local function pararFly()
+    flying = false
+    humanoid.PlatformStand = false
+
+    if bodyGyro then bodyGyro:Destroy() end
+    if bodyVelocity then bodyVelocity:Destroy() end
+
+    upBtn.Visible = false
+    downBtn.Visible = false
+end
+
+-- ===============================
+-- LOOP DO FLY
+-- ===============================
+RunService.RenderStepped:Connect(function()
+    if not flying or not hrp or not humanoid then return end
+
+    bodyGyro.CFrame = CFrame.new(
+        hrp.Position,
+        hrp.Position + Camera.CFrame.LookVector
+    )
+
+    local moveDir = humanoid.MoveDirection
+    local velocity = Vector3.zero
+
+    if moveDir.Magnitude > 0 then
+        velocity = moveDir.Unit * flySpeed
+    end
+
+    velocity += Vector3.new(0, verticalDir * verticalSpeed, 0)
+
+    bodyVelocity.Velocity = velocity
+end)
+
+-- ===============================
+-- CONTROLE NO MENU (ABA SCRIPTS)
+-- ===============================
+local flyBox, getFly = createControl(scroll3, "Fly", 0, flyMin, flyMax, function(v)
+    flySpeed = v
+
+    if v > 0 then
+        iniciarFly()
+    else
+        pararFly()
+    end
+end)
+
+-- GARANTIR ORDEM (3º)
+flyBox.Parent.Parent.LayoutOrder = 3
+
+-- CRIAR CONTROLES
+local speedBox, getSpeed = createControl(scroll3, "Velocidade", 16, 0, 200, setSpeed)
+local jumpBox, getJump = createControl(scroll3, "Pulo", 50, 0, 200, setJump)
+
+-- REAPLICAR AO MORRER
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(1)
+
+    setSpeed(getSpeed())
+    setJump(getJump())
+end)
+
+-- TROCA DE ABAS
+local function switchTab(page)
+    page1.Visible = false
+    page2.Visible = false
+    page3.Visible = false
+    page.Visible = true
+end
+
+tabTeleport.MouseButton1Click:Connect(function()
+    switchTab(page1)
+end)
+
+tabConfig.MouseButton1Click:Connect(function()
+    switchTab(page2)
+end)
+
+tabScripts.MouseButton1Click:Connect(function()
+    switchTab(page3)
+end)
+
+-- DRAG
+local dragging, dragInput, dragStart, startPos
+
+top.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = main.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+top.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement 
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- MINIMIZAR (ESCONDE TUDO)
+local minimized = false
+minimize.MouseButton1Click:Connect(function()
+    minimized = not minimized
+
+    if minimized then
+        tabs.Visible = false
+        pages.Visible = false
+        main:TweenSize(UDim2.new(0,260,0,30), "Out", "Quad", 0.25, true)
+    else
+        main:TweenSize(UDim2.new(0,260,0,320), "Out", "Quad", 0.25, true)
+        wait(0.2)
+        tabs.Visible = true
+        pages.Visible = true
+    end
+end)
+
+-- FECHAR
+close.MouseButton1Click:Connect(function()
+    gui:Destroy()
+end)
